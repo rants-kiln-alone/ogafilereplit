@@ -1,0 +1,1111 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: OgaFile - Encrypted File Sharing & Vault API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: send
+    description: File/text send operations
+  - name: vault
+    description: Vault file operations
+  - name: pass
+    description: Password vault operations
+  - name: account
+    description: Account management operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /signup:
+    post:
+      operationId: signup
+      tags: [auth]
+      summary: Create a new account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupRequest"
+      responses:
+        "200":
+          description: Signup success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: User already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Log out
+      responses:
+        "200":
+          description: Logout success
+
+  /session:
+    get:
+      operationId: getSession
+      tags: [auth]
+      summary: Check session status
+      responses:
+        "200":
+          description: Session valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "401":
+          description: Not authenticated
+
+  /account:
+    get:
+      operationId: getAccount
+      tags: [account]
+      summary: Get account information
+      responses:
+        "200":
+          description: Account info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountResponse"
+        "401":
+          description: Unauthorized
+    delete:
+      operationId: deleteAccount
+      tags: [account]
+      summary: Delete account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteAccountRequest"
+      responses:
+        "200":
+          description: Account deleted
+        "401":
+          description: Unauthorized
+
+  /send/text:
+    post:
+      operationId: sendText
+      tags: [send]
+      summary: Upload encrypted text for sharing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendTextRequest"
+      responses:
+        "200":
+          description: Upload success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendUploadResponse"
+        "400":
+          description: Bad request
+
+  /send/upload:
+    post:
+      operationId: sendFileUpload
+      tags: [send]
+      summary: Upload encrypted file metadata for sharing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendFileMetadataRequest"
+      responses:
+        "200":
+          description: Upload started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendUploadMetadataResponse"
+        "400":
+          description: Bad request
+
+  /send/upload/{id}/{chunk}:
+    post:
+      operationId: sendFileChunk
+      tags: [send]
+      summary: Upload a file chunk
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: chunk
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: Chunk uploaded
+        "400":
+          description: Bad request
+
+  /send/{id}:
+    get:
+      operationId: getSendMetadata
+      tags: [send]
+      summary: Get send item metadata
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Send metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendMetadataResponse"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteSendItem
+      tags: [send]
+      summary: Delete a send item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /send/{id}/{chunk}:
+    get:
+      operationId: getSendChunk
+      tags: [send]
+      summary: Download a file chunk
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: chunk
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Chunk data
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Not found
+
+  /vault:
+    get:
+      operationId: getVaultRoot
+      tags: [vault]
+      summary: Get vault root contents
+      responses:
+        "200":
+          description: Vault root
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VaultFolderResponse"
+        "401":
+          description: Unauthorized
+
+  /vault/folder:
+    post:
+      operationId: createVaultFolder
+      tags: [vault]
+      summary: Create a new vault folder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVaultFolderRequest"
+      responses:
+        "200":
+          description: Folder created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateFolderResponse"
+        "401":
+          description: Unauthorized
+
+  /vault/folder/{id}:
+    get:
+      operationId: getVaultFolder
+      tags: [vault]
+      summary: Get vault folder contents
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Folder contents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VaultFolderResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteVaultFolder
+      tags: [vault]
+      summary: Delete a vault folder
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+        "401":
+          description: Unauthorized
+
+  /vault/upload:
+    post:
+      operationId: vaultFileUpload
+      tags: [vault]
+      summary: Start vault file upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VaultUploadMetadataRequest"
+      responses:
+        "200":
+          description: Upload started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VaultUploadMetadataResponse"
+        "401":
+          description: Unauthorized
+
+  /vault/upload/{id}/{chunk}:
+    post:
+      operationId: vaultFileChunk
+      tags: [vault]
+      summary: Upload vault file chunk
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: chunk
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: Chunk uploaded
+        "401":
+          description: Unauthorized
+
+  /vault/file/{id}:
+    get:
+      operationId: getVaultFileMetadata
+      tags: [vault]
+      summary: Get vault file metadata
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: File metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VaultFileMetadataResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteVaultFile
+      tags: [vault]
+      summary: Delete a vault file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+        "401":
+          description: Unauthorized
+
+  /vault/file/{id}/{chunk}:
+    get:
+      operationId: getVaultFileChunk
+      tags: [vault]
+      summary: Download vault file chunk
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: chunk
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Chunk data
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "401":
+          description: Unauthorized
+
+  /pass:
+    get:
+      operationId: getPassRoot
+      tags: [pass]
+      summary: Get password vault root
+      responses:
+        "200":
+          description: Password vault root
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassVaultResponse"
+        "401":
+          description: Unauthorized
+
+  /pass/entry:
+    post:
+      operationId: createPassEntry
+      tags: [pass]
+      summary: Create a password entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePassEntryRequest"
+      responses:
+        "200":
+          description: Entry created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassEntryResponse"
+        "401":
+          description: Unauthorized
+
+  /pass/entry/{id}:
+    get:
+      operationId: getPassEntry
+      tags: [pass]
+      summary: Get a password entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Password entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassEntryResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not found
+    put:
+      operationId: updatePassEntry
+      tags: [pass]
+      summary: Update a password entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePassEntryRequest"
+      responses:
+        "200":
+          description: Entry updated
+        "401":
+          description: Unauthorized
+    delete:
+      operationId: deletePassEntry
+      tags: [pass]
+      summary: Delete a password entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+        "401":
+          description: Unauthorized
+
+  /pass/folder:
+    post:
+      operationId: createPassFolder
+      tags: [pass]
+      summary: Create a password folder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePassFolderRequest"
+      responses:
+        "200":
+          description: Folder created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateFolderResponse"
+        "401":
+          description: Unauthorized
+
+  /pass/folder/{id}:
+    get:
+      operationId: getPassFolder
+      tags: [pass]
+      summary: Get password folder contents
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Folder contents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassVaultResponse"
+        "401":
+          description: Unauthorized
+    delete:
+      operationId: deletePassFolder
+      tags: [pass]
+      summary: Delete a password folder
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+        "401":
+          description: Unauthorized
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    SignupRequest:
+      type: object
+      properties:
+        identifier:
+          type: string
+          description: Username or email
+        loginKeyHash:
+          type: string
+          description: Base64-encoded hashed login key
+        publicKey:
+          type: string
+          description: Base64-encoded public key
+        protectedPrivateKey:
+          type: string
+          description: Base64-encoded encrypted private key
+        protectedVaultKey:
+          type: string
+          description: Base64-encoded encrypted vault key
+        passwordHint:
+          type: string
+      required:
+        - identifier
+        - loginKeyHash
+        - publicKey
+        - protectedPrivateKey
+        - protectedVaultKey
+
+    SignupResponse:
+      type: object
+      properties:
+        identifier:
+          type: string
+        error:
+          type: string
+      required:
+        - identifier
+
+    LoginRequest:
+      type: object
+      properties:
+        identifier:
+          type: string
+        loginKeyHash:
+          type: string
+      required:
+        - identifier
+        - loginKeyHash
+
+    LoginResponse:
+      type: object
+      properties:
+        publicKey:
+          type: string
+          description: Base64-encoded public key
+        protectedPrivateKey:
+          type: string
+          description: Base64-encoded encrypted private key
+        protectedVaultKey:
+          type: string
+          description: Base64-encoded encrypted vault key
+      required:
+        - publicKey
+        - protectedPrivateKey
+        - protectedVaultKey
+
+    SessionResponse:
+      type: object
+      properties:
+        identifier:
+          type: string
+        loggedIn:
+          type: boolean
+      required:
+        - loggedIn
+
+    AccountResponse:
+      type: object
+      properties:
+        identifier:
+          type: string
+        storageUsed:
+          type: integer
+          format: int64
+        storageAvailable:
+          type: integer
+          format: int64
+        sendUsed:
+          type: integer
+          format: int64
+        sendAvailable:
+          type: integer
+          format: int64
+      required:
+        - identifier
+        - storageUsed
+        - storageAvailable
+        - sendUsed
+        - sendAvailable
+
+    DeleteAccountRequest:
+      type: object
+      properties:
+        identifier:
+          type: string
+      required:
+        - identifier
+
+    SendTextRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        text:
+          type: string
+          description: Base64-encoded encrypted text
+        salt:
+          type: string
+          description: Base64-encoded salt for key derivation
+        downloads:
+          type: integer
+          default: 1
+        expiration:
+          type: string
+          description: e.g. "1h", "1d", "7d"
+        password:
+          type: string
+          description: Optional password protection (hashed)
+      required:
+        - name
+        - text
+        - salt
+        - downloads
+        - expiration
+
+    SendFileMetadataRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        size:
+          type: integer
+          format: int64
+        chunks:
+          type: integer
+        downloads:
+          type: integer
+          default: 1
+        expiration:
+          type: string
+        salt:
+          type: string
+          description: Base64-encoded salt
+        password:
+          type: string
+          description: Optional password protection (hashed)
+      required:
+        - name
+        - size
+        - chunks
+        - downloads
+        - expiration
+        - salt
+
+    SendUploadResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+      required:
+        - id
+        - url
+
+    SendUploadMetadataResponse:
+      type: object
+      properties:
+        id:
+          type: string
+      required:
+        - id
+
+    SendMetadataResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        size:
+          type: integer
+          format: int64
+        chunks:
+          type: integer
+        downloads:
+          type: integer
+        expiration:
+          type: string
+          format: date-time
+        isText:
+          type: boolean
+        text:
+          type: string
+          description: Base64-encoded encrypted text (only for text sends)
+        salt:
+          type: string
+          description: Base64-encoded salt
+        hasPassword:
+          type: boolean
+      required:
+        - id
+        - name
+        - downloads
+        - expiration
+        - isText
+        - salt
+
+    VaultFolderResponse:
+      type: object
+      properties:
+        folder:
+          $ref: "#/components/schemas/VaultFolder"
+        folders:
+          type: array
+          items:
+            $ref: "#/components/schemas/VaultFolder"
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/VaultFile"
+        protectedVaultKey:
+          type: string
+          description: Base64-encoded encrypted vault key (only on root)
+      required:
+        - folders
+        - files
+
+    VaultFolder:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        parentId:
+          type: string
+        protectedKey:
+          type: string
+          description: Base64-encoded encrypted folder key
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - protectedKey
+
+    VaultFile:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        size:
+          type: integer
+          format: int64
+        folderId:
+          type: string
+        protectedKey:
+          type: string
+          description: Base64-encoded encrypted file key
+        createdAt:
+          type: string
+          format: date-time
+        chunks:
+          type: integer
+      required:
+        - id
+        - name
+        - size
+        - protectedKey
+        - chunks
+
+    CreateVaultFolderRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        parentId:
+          type: string
+        protectedKey:
+          type: string
+          description: Base64-encoded encrypted folder key
+      required:
+        - name
+        - protectedKey
+
+    CreateFolderResponse:
+      type: object
+      properties:
+        id:
+          type: string
+      required:
+        - id
+
+    VaultUploadMetadataRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        size:
+          type: integer
+          format: int64
+        chunks:
+          type: integer
+        folderId:
+          type: string
+        protectedKey:
+          type: string
+          description: Base64-encoded encrypted file key
+      required:
+        - name
+        - size
+        - chunks
+        - protectedKey
+
+    VaultUploadMetadataResponse:
+      type: object
+      properties:
+        id:
+          type: string
+      required:
+        - id
+
+    VaultFileMetadataResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        size:
+          type: integer
+          format: int64
+        chunks:
+          type: integer
+        protectedKey:
+          type: string
+          description: Base64-encoded encrypted file key
+        folderId:
+          type: string
+      required:
+        - id
+        - name
+        - size
+        - chunks
+        - protectedKey
+
+    PassVaultResponse:
+      type: object
+      properties:
+        folder:
+          $ref: "#/components/schemas/PassFolder"
+        folders:
+          type: array
+          items:
+            $ref: "#/components/schemas/PassFolder"
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/PassEntryItem"
+      required:
+        - folders
+        - entries
+
+    PassFolder:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        parentId:
+          type: string
+        protectedKey:
+          type: string
+      required:
+        - id
+        - name
+        - protectedKey
+
+    PassEntryItem:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        encryptedData:
+          type: string
+          description: Base64-encoded encrypted entry data
+        folderId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - encryptedData
+
+    PassEntryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        encryptedData:
+          type: string
+        folderId:
+          type: string
+      required:
+        - id
+        - name
+        - encryptedData
+
+    CreatePassEntryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        encryptedData:
+          type: string
+          description: Base64-encoded encrypted password data
+        folderId:
+          type: string
+        protectedKey:
+          type: string
+          description: Base64-encoded encrypted entry key
+      required:
+        - name
+        - encryptedData
+        - protectedKey
+
+    UpdatePassEntryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        encryptedData:
+          type: string
+      required:
+        - name
+        - encryptedData
+
+    CreatePassFolderRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        parentId:
+          type: string
+        protectedKey:
+          type: string
+      required:
+        - name
+        - protectedKey
